@@ -9,10 +9,12 @@ export default function KanbanColumn({
   column,
   tasks,
   tags,
+  onTaskclick,
 }: {
   column: Column;
   tasks: Task[];
   tags: Tag[];
+  onTaskclick: (task: Task) => void;
 }) {
   const { setNodeRef } = useDroppable({
     id: column.id,
@@ -32,7 +34,12 @@ export default function KanbanColumn({
       >
         <div className="flex flex-col gap-2 h-full">
           {tasks.map((task) => (
-            <ListItem key={task.id} task={task} tags={tags} />
+            <ListItem
+              key={task.id}
+              task={task}
+              tags={tags}
+              onselect={() => onTaskclick(task)}
+            />
           ))}
         </div>
       </SortableContext>

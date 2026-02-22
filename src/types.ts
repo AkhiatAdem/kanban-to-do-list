@@ -19,6 +19,17 @@ export type Task = {
     tags:number[]
 }
 
+export type editTask = {
+    task:Task ,
+    tags: Tag[],
+    open:boolean,
+    columnId:number,
+    onEdit:(updatedTask:Task,columnId:number) => void,
+    onDelete:(taskId:number) => void,
+
+    onClose:()=>void;
+}
+
 export type addTaskProps = {
     onDelete: (title: string) => void;
 }

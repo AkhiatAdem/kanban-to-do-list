@@ -8,7 +8,15 @@ import {
 import type { Tag, Task } from "@/types";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-export function ListItem({ task, tags }: { task: Task; tags: Tag[] }) {
+export function ListItem({
+  task,
+  tags,
+  onselect,
+}: {
+  task: Task;
+  tags: Tag[];
+  onselect: () => void;
+}) {
   let taskTags: Tag[] = [];
   for (let i = 0; i < task.tags.length; i++) {
     for (let j = 0; j < tags.length; j++) {
@@ -30,6 +38,8 @@ export function ListItem({ task, tags }: { task: Task; tags: Tag[] }) {
       {...listeners}
       {...attributes}
       style={style}
+      onClick={onselect}
+      className="hover:cursor-grab hover:opacity-75 focus:cursor-grabbing"
     >
       <ItemContent>
         <ItemTitle>{task.title}</ItemTitle>

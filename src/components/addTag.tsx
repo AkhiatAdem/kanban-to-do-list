@@ -29,11 +29,14 @@ export function AddTag({
   const handleAddingTag = () => {
     if (TagName.length == 0) {
       alert("please fill all infos");
+    } else if (
+      tags.some((t) => t.name.toUpperCase() == TagName.toUpperCase())
+    ) {
+      alert("tag name already exists");
     } else {
       onAdd(TagName, TagColor);
       setTagColor("#fffff");
       setTagName("");
-
       setIsOpen(false);
     }
   };

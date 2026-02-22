@@ -92,7 +92,7 @@ export function AddTask({
                     <div className="flex gap-1">
                       <Label>{tag.name}</Label>
                       <Checkbox
-                        id={`tag-${tag.id}`}
+                        id={`${tag.id}`}
                         checked={selectedIds.includes(tag.id)}
                         onCheckedChange={(checked) =>
                           handleCheckedChange(tag.id, !!checked)

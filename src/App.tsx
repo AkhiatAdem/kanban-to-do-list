@@ -1,4 +1,4 @@
-import type { Color, Column, Tag } from "./types";
+import type { Color, Column, Tag, Task } from "./types";
 
 import { useState } from "react";
 import { AddTask } from "./components/addTask";
@@ -6,9 +6,16 @@ import { AddTag } from "./components/addTag";
 import { DndContext, closestCorners } from "@dnd-kit/core";
 
 import type { DragEndEvent } from "@dnd-kit/core";
-import { arrayMove } from "@dnd-kit/sortable";
+import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import type { DragOverEvent } from "@dnd-kit/core";
 import KanbanColumn from "./components/column";
+import { EditTask } from "./components/editTask";
+import {
+  useSensor,
+  useSensors,
+  PointerSensor,
+  KeyboardSensor,
+} from "@dnd-kit/core";
 const columns: Column[] = [
   {
     id: 1,
@@ -81,6 +88,17 @@ let tags: Tag[] = [
 function App() {
   const [tasks, setTasks] = useState(columns);
   const [Tags, setTags] = useState(tags);
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 5, // Drag only starts after moving 5px
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
   function handleAddTask(title: string, desc: string, selectedTags: number[]) {
     const newTasks = tasks.map((col, index) => {
       if (index === 0) {
@@ -106,6 +124,62 @@ function App() {
     tempTags.push({ id: Date.now(), name: title, color: color });
     setTags(tempTags);
     console.log(Tags);
+  }
+  function handleEditingTask(updatedTask: Task, targetColumnId: number) {
+    setTasks((prevColumns) => {
+      const sourceColumn = prevColumns.find((col) =>
+        col.tasks.some((t) => t.id === updatedTask.id)
+      );
+
+      if (!sourceColumn) return prevColumns;
+
+      if (sourceColumn.id === targetColumnId) {
+        return prevColumns.map((col) => {
+          if (col.id === targetColumnId) {
+            return {
+              ...col,
+              tasks: col.tasks.map((t) =>
+                t.id === updatedTask.id ? updatedTask : t
+              ),
+            };
+          }
+          return col;
+        });
+      }
+
+      return prevColumns.map((col) => {
+        if (col.id === sourceColumn.id) {
+          return {
+            ...col,
+            tasks: col.tasks.filter((t) => t.id !== updatedTask.id),
+          };
+        }
+
+        if (col.id === targetColumnId) {
+          return {
+            ...col,
+            tasks: [...col.tasks, updatedTask],
+          };
+        }
+        return col;
+      });
+    });
+  }
+  function handleDeletingTask(taskId: number) {
+    setTasks((prevColumns) => {
+      return prevColumns.map((col) => {
+        const taskExists = col.tasks.some((t) => t.id === taskId);
+
+        if (taskExists) {
+          return {
+            ...col,
+            tasks: col.tasks.filter((t) => t.id !== taskId),
+          };
+        }
+
+        return col;
+      });
+    });
   }
 
   const findColumn = (id: number | string, columns: Column[]) => {
@@ -181,17 +255,37 @@ function App() {
       </div>
       <div className="flex flex-row gap-1 items-center justify-center w-[100vw]">
         <DndContext
+          sensors={sensors}
           collisionDetection={closestCorners}
           onDragEnd={handleDragEnd}
           onDragOver={handleDragOver}
         >
           {tasks.map((column) => {
             return (
-              <KanbanColumn column={column} tasks={column.tasks} tags={Tags} />
+              <KanbanColumn
+                column={column}
+                tasks={column.tasks}
+                tags={Tags}
+                onTaskclick={(task) => {
+                  setSelectedTask(task);
+                  console.log(task);
+                }}
+              />
             );
           })}
         </DndContext>
       </div>
+      {selectedTask ? (
+        <EditTask
+          open={!!selectedTask}
+          task={selectedTask}
+          tags={Tags}
+          onEdit={handleEditingTask}
+          columnId={findColumn(selectedTask.id, tasks)?.id || 0}
+          onClose={() => setSelectedTask(null)}
+          onDelete={handleDeletingTask}
+        />
+      ) : null}
     </>
   );
 }
